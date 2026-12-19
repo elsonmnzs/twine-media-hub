@@ -1,30 +1,118 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#172b4d"><title>Twine Media Hub | Repositório de Mídias</title>
-<link rel="stylesheet" href="styles.css">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="config.js"></script><script defer src="app.js"></script>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#172b4d" />
+  <meta name="description" content="Repositório público de mídias educacionais para projetos desenvolvidos no Twine." />
+  <title>Twine Media Hub | Repositório de Mídias</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+  <script defer src="app.js"></script>
 </head>
 <body>
-<header class="topbar"><a class="brand" href="#inicio"><span class="brand-mark">T<span>+</span></span><span><strong>TWINE MEDIA HUB</strong><small>REPOSITÓRIO DE MÍDIAS EDUCACIONAIS</small></span></a><span class="course-tag">Recursos Tecnológicos no Ensino do Português</span></header>
-<main id="inicio" class="container">
-<section class="hero"><div class="hero-copy"><p class="eyebrow">SEU ACERVO DIGITAL PARA O TWINE</p><h1>Suas mídias.<br><span>Suas histórias interativas.</span></h1><p class="hero-description">Envie áudios, imagens e vídeos, copie os links públicos e incorpore os arquivos às suas narrativas no Twine.</p><a class="text-link" href="#como-usar">Como utilizar no Twine →</a></div><div class="hero-art" aria-hidden="true"><div class="art-card art-a"><span>♫</span><small>ÁUDIO</small></div><div class="art-card art-b"><span>▧</span><small>IMAGEM</small></div><div class="art-card art-c"><span>▶</span><small>VÍDEO</small></div><div class="art-orbit"></div></div></section>
-<div id="setupNotice" class="notice notice-warn" role="status" hidden>Configuração necessária. Confira as credenciais públicas do Supabase em config.js.</div><div id="statusNotice" class="notice" role="status" hidden></div>
-<section class="workspace"><div class="section-heading"><div><p class="eyebrow">CONTRIBUA COM O ACERVO</p><h2>Adicionar mídia</h2></div><span class="limit-pill">Até 50 MB por arquivo</span></div>
-<form id="uploadForm" class="upload-panel"><label class="dropzone" id="dropzone" for="fileInput"><input id="fileInput" type="file" accept="image/jpeg,image/png,image/gif,image/webp,audio/mpeg,audio/wav,audio/ogg,audio/mp4,video/mp4,video/webm" multiple><span class="upload-icon">↑</span><strong>Arraste seus arquivos para cá</strong><span>ou <u>selecione no computador</u></span><small>Imagens: JPG, PNG, GIF, WebP · Áudios: MP3, WAV, OGG, M4A · Vídeos: MP4, WebM</small></label>
-<div class="upload-fields"><label>Nome do(a) estudante <span class="muted">(opcional)</span><input id="authorInput" maxlength="80" placeholder="Ex.: Ana Silva"></label><label>Descrição da mídia <span class="muted">(opcional)</span><input id="titleInput" maxlength="120" placeholder="Se deixar em branco, será usado o nome do arquivo"></label><div id="selectedFiles" class="selected-files" aria-live="polite">Nenhum arquivo selecionado.</div><button id="uploadButton" class="button button-primary" type="submit" disabled>Enviar arquivos ↗</button><p class="form-help">Os arquivos e seus links ficarão públicos. Envie somente mídias que você tem autorização para compartilhar.</p></div></form>
-<div id="progressWrap" class="progress-wrap" hidden><div class="progress-label"><span id="progressText">Enviando…</span><span id="progressPercent">0%</span></div><div class="progress-track"><div id="progressBar"></div></div></div></section>
-<section class="admin-panel"><div class="admin-heading"><div><p class="eyebrow">ÁREA RESTRITA</p><h2>Administração do acervo</h2><p class="muted">Apenas a conta autorizada pode excluir arquivos.</p></div><span id="adminState" class="admin-state">Não autenticado</span></div>
-<form id="adminLoginForm" class="admin-login"><label>E-mail administrativo<input id="adminEmail" type="email" autocomplete="username" required placeholder="E-mail cadastrado no Supabase"></label><label>Senha<input id="adminPassword" type="password" autocomplete="current-password" required placeholder="Senha da conta administrativa"></label><button id="adminLoginButton" class="button button-primary" type="submit">Entrar como administrador</button></form>
-<div id="adminLoggedIn" class="admin-logged-in" hidden><span id="adminEmailLabel"></span><button id="adminLogoutButton" class="button button-secondary" type="button">Sair</button></div><p class="admin-help">A senha é validada pelo Supabase Auth e não é salva pelo site. Nunca compartilhe sua senha.</p></section>
-<section class="library-section"><div class="section-heading library-heading"><div><p class="eyebrow">ARQUIVOS COMPARTILHADOS</p><h2>Biblioteca de mídias</h2><p class="muted">Consulte o acervo e copie o endereço de qualquer arquivo.</p></div><div class="library-count"><strong id="assetCount">—</strong><span>mídias</span></div></div>
-<div class="toolbar"><label class="searchbox"><span>⌕</span><input id="searchInput" type="search" placeholder="Buscar por título, autor ou arquivo…"></label><div class="filters"><button class="filter-button active" data-filter="all" type="button">Todos</button><button class="filter-button" data-filter="image" type="button">Imagens</button><button class="filter-button" data-filter="audio" type="button">Áudios</button><button class="filter-button" data-filter="video" type="button">Vídeos</button></div></div>
-<div id="assetGrid" class="asset-grid" aria-live="polite"><div class="empty-state"><strong>O acervo aparecerá aqui</strong><p>Carregando mídias compartilhadas…</p></div></div></section>
-<section id="como-usar" class="how-section"><div><p class="eyebrow">DO REPOSITÓRIO PARA A NARRATIVA</p><h2>Use sua mídia no Twine</h2><p class="muted">Copie o link público e cole no trecho correspondente da sua história.</p></div><div class="code-examples"><article class="code-card"><strong>Imagem</strong><pre><code>&lt;img src="COLE_A_URL" width="500"&gt;</code></pre></article><article class="code-card"><strong>Áudio</strong><pre><code>&lt;audio controls&gt;
+  <header class="topbar">
+    <a class="brand" href="#inicio" aria-label="Twine Media Hub - início">
+      <span class="brand-mark">T<span>+</span></span>
+      <span><strong>TWINE MEDIA HUB</strong><small>REPOSITÓRIO DE MÍDIAS EDUCACIONAIS</small></span>
+    </a>
+    <span class="course-tag">Recursos Tecnológicos no Ensino do Português</span>
+  </header>
+
+  <main id="inicio" class="container">
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow">SEU ACERVO DIGITAL PARA O TWINE</p>
+        <h1>Suas mídias.<br /><span>Suas histórias interativas.</span></h1>
+        <p class="hero-description">Envie áudios, imagens e vídeos, copie os links públicos e incorpore os arquivos às suas narrativas no Twine.</p>
+        <a class="text-link" href="#como-usar">Como utilizar no Twine <span aria-hidden="true">→</span></a>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <div class="art-card art-a"><span>♫</span><small>ÁUDIO</small></div>
+        <div class="art-card art-b"><span>▧</span><small>IMAGEM</small></div>
+        <div class="art-card art-c"><span>▶</span><small>VÍDEO</small></div>
+        <div class="art-orbit"></div>
+      </div>
+    </section>
+
+    <div id="setupNotice" class="notice notice-warn" role="status" hidden>
+      <strong>Configuração necessária.</strong> Para habilitar uploads e links públicos, configure as credenciais do Supabase em <code>config.js</code>. Consulte o README.
+    </div>
+    <div id="statusNotice" class="notice" role="status" hidden></div>
+
+    <section class="workspace">
+      <div class="section-heading">
+        <div><p class="eyebrow">CONTRIBUA COM O ACERVO</p><h2>Adicionar mídia</h2></div>
+        <span class="limit-pill">Até 50 MB por arquivo</span>
+      </div>
+      <form id="uploadForm" class="upload-panel">
+        <label class="dropzone" id="dropzone" for="fileInput">
+          <input id="fileInput" type="file" accept="image/jpeg,image/png,image/gif,image/webp,audio/mpeg,audio/wav,audio/ogg,audio/mp4,video/mp4,video/webm" multiple />
+          <span class="upload-icon">↑</span>
+          <strong>Arraste seus arquivos para cá</strong>
+          <span>ou <u>selecione no computador</u></span>
+          <small>Imagens: JPG, PNG, GIF, WebP · Áudios: MP3, WAV, OGG, M4A · Vídeos: MP4, WebM</small>
+        </label>
+        <div class="upload-fields">
+          <label>Nome do(a) estudante <span class="muted">(opcional)</span><input id="authorInput" type="text" maxlength="80" placeholder="Ex.: Ana Silva" /></label>
+          <label>Descrição da mídia <span class="muted">(opcional)</span><input id="titleInput" type="text" maxlength="120" placeholder="Se deixar em branco, será usado o nome do arquivo" /></label>
+          <div id="selectedFiles" class="selected-files" aria-live="polite">Nenhum arquivo selecionado.</div>
+          <button id="uploadButton" class="button button-primary" type="submit" disabled>Enviar arquivos <span aria-hidden="true">↗</span></button>
+          <p class="form-help">Ao enviar, você confirma que tem autorização para compartilhar o arquivo. Os arquivos e seus links ficarão públicos.</p>
+        </div>
+      </form>
+      <div id="progressWrap" class="progress-wrap" hidden><div class="progress-label"><span id="progressText">Enviando…</span><span id="progressPercent">0%</span></div><div class="progress-track"><div id="progressBar"></div></div></div>
+    </section>
+
+    <section class="library-section">
+      <div class="section-heading library-heading">
+        <div><p class="eyebrow">ARQUIVOS COMPARTILHADOS</p><h2>Biblioteca de mídias</h2><p class="muted">Consulte o acervo e copie o endereço de qualquer arquivo.</p></div>
+        <div class="library-count"><strong id="assetCount">—</strong><span>mídias</span></div>
+      </div>
+      <div class="toolbar">
+        <label class="searchbox"><span aria-hidden="true">⌕</span><input id="searchInput" type="search" placeholder="Buscar por título, autor ou arquivo…" /></label>
+        <div class="filters" role="group" aria-label="Filtrar por tipo de mídia">
+          <button class="filter-button active" data-filter="all" type="button">Todos</button>
+          <button class="filter-button" data-filter="image" type="button">Imagens</button>
+          <button class="filter-button" data-filter="audio" type="button">Áudios</button>
+          <button class="filter-button" data-filter="video" type="button">Vídeos</button>
+        </div>
+      </div>
+      <div id="assetGrid" class="asset-grid" aria-live="polite">
+        <div class="empty-state"><span>▧</span><strong>O acervo aparecerá aqui</strong><p>Configure o Supabase para carregar e compartilhar as mídias da turma.</p></div>
+      </div>
+    </section>
+
+    <section id="como-usar" class="how-section">
+      <div><p class="eyebrow">DO REPOSITÓRIO PARA A NARRATIVA</p><h2>Use sua mídia no Twine</h2><p class="muted">Depois de copiar o link público, cole-o no trecho correspondente da sua história. No formato Harlowe, os exemplos abaixo funcionam diretamente.</p></div>
+      <div class="code-examples">
+        <article class="code-card"><div><span class="type-dot image-dot"></span><strong>Imagem</strong></div><pre><code>&lt;img src="COLE_A_URL" width="500"&gt;</code></pre><button class="copy-example" data-example="&lt;img src=&quot;COLE_A_URL&quot; width=&quot;500&quot;&gt;">Copiar exemplo</button></article>
+        <article class="code-card"><div><span class="type-dot audio-dot"></span><strong>Áudio</strong></div><pre><code>&lt;audio controls&gt;
   &lt;source src="COLE_A_URL" type="audio/mpeg"&gt;
-&lt;/audio&gt;</code></pre></article><article class="code-card"><strong>Vídeo</strong><pre><code>&lt;video controls width="600"&gt;
+&lt;/audio&gt;</code></pre><button class="copy-example" data-example="&lt;audio controls&gt;\n  &lt;source src=&quot;COLE_A_URL&quot; type=&quot;audio/mpeg&quot;&gt;\n&lt;/audio&gt;">Copiar exemplo</button></article>
+        <article class="code-card"><div><span class="type-dot video-dot"></span><strong>Vídeo</strong></div><pre><code>&lt;video controls width="600"&gt;
   &lt;source src="COLE_A_URL" type="video/mp4"&gt;
-&lt;/video&gt;</code></pre></article></div></section>
-</main><footer><div class="footer-inner"><span class="brand-mini">T+</span><span><strong>Twine Media Hub</strong><small>Um espaço colaborativo de aprendizagem e criação.</small></span><span class="footer-course">Recursos Tecnológicos no Ensino do Português</span></div></footer><div id="toast" class="toast" role="status" aria-live="polite"></div></body></html>
+&lt;/video&gt;</code></pre><button class="copy-example" data-example="&lt;video controls width=&quot;600&quot;&gt;\n  &lt;source src=&quot;COLE_A_URL&quot; type=&quot;video/mp4&quot;&gt;\n&lt;/video&gt;">Copiar exemplo</button></article>
+      </div>
+    </section>
+
+    <section class="admin-section" id="area-administrativa">
+      <div class="section-heading"><div><p class="eyebrow">GERENCIAMENTO DO ACERVO</p><h2>Área administrativa</h2><p class="muted">Acesso restrito ao administrador do repositório.</p></div></div>
+      <form id="adminLoginForm" class="admin-login-form">
+        <label>E-mail administrativo<input id="adminEmail" type="email" autocomplete="username" required placeholder="Seu e-mail administrativo"></label>
+        <label>Senha<input id="adminPassword" type="password" autocomplete="current-password" required placeholder="Sua senha"></label>
+        <button id="adminLoginButton" class="button button-primary" type="submit">Entrar</button>
+      </form>
+      <div id="adminLoggedIn" class="admin-logged-in" hidden>
+        <p>Administrador conectado: <strong id="adminEmailLabel"></strong></p>
+        <button id="adminLogoutButton" type="button" class="button">Sair</button>
+      </div>
+      <p id="adminState" class="muted" role="status">Entre com a conta administrativa para habilitar a exclusão de mídias.</p>
+    </section>
+  </main>
+
+  <footer><div class="footer-inner"><span class="brand-mini">T+</span><span><strong>Twine Media Hub</strong><small>Um espaço colaborativo de aprendizagem e criação.</small></span><span class="footer-course">Recursos Tecnológicos no Ensino do Português</span></div></footer>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
