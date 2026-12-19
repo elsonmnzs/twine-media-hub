@@ -13,3 +13,62 @@
 .selected-file-icon{display:grid;place-items:center;flex:0 0 28px;height:28px;border-radius:7px;background:#e7f2f6;color:#236a83;font-size:17px;font-weight:700}
 .selected-file-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#263b50;font-weight:600}
 .selected-file-size{flex:0 0 auto;color:#64748b;font-size:10px}
+
+/* Painel administrativo */
+#adminLoginForm {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  padding: 18px;
+  margin: 24px 0;
+  background: #f7f9fc;
+  border: 1px solid #dce5ed;
+  border-radius: 12px;
+}
+
+#adminLoginForm input {
+  flex: 1;
+  min-width: 180px;
+  padding: 11px;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+}
+
+#adminLoginButton,
+#adminLogoutButton {
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 7px;
+  background: #2363a6;
+  color: #fff;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+#adminLoggedIn {
+  padding: 14px;
+  margin: 12px 0;
+  background: #edf7f1;
+  border: 1px solid #b8dfc7;
+  border-radius: 9px;
+}
+
+#adminState {
+  color: #64748b;
+  font-size: 13px;
+}
+
+[data-delete] {
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 7px;
+  background: #b42318;
+  color: #fff;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+[data-delete]:hover {
+  background: #8f1b13;
+}
