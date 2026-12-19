@@ -4,5 +4,6 @@ window.TWINE_MEDIA_CONFIG = {
   bucket: "twine-media",
   table: "media_assets",
   maxFileSizeMB: 50,
-  maxFilesPerUpload: 5
+ maxFilesPerUpload: 5,
+adminUserId: "611f3c11-5692-4435-8335-e0e6d3254cf9"
 };
