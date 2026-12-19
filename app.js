@@ -49,7 +49,29 @@
     }
     if (accepted.length > Number(cfg.maxFilesPerUpload || 5)) errors.push(`Selecione no máximo ${cfg.maxFilesPerUpload || 5} arquivos por envio.`);
     state.files = accepted.slice(0, Number(cfg.maxFilesPerUpload || 5));
-    $('selectedFiles').textContent = state.files.length ? state.files.map(f => `${f.name} (${formatSize(f.size)})`).join(' · ') : 'Nenhum arquivo selecionado.';
+    const selectedBox = $('selectedFiles');
+    const dropzone = $('dropzone');
+    const uploadIcon = dropzone.querySelector('.upload-icon');
+    const dropTitle = dropzone.querySelector('strong');
+    const dropSubtitle = dropzone.querySelector('span:not(.upload-icon)');
+    dropzone.classList.toggle('has-files', state.files.length > 0);
+
+    if (state.files.length) {
+      uploadIcon.textContent = '✓';
+      dropTitle.textContent = state.files.length === 1 ? 'Arquivo pronto para upload' : `${state.files.length} arquivos prontos para upload`;
+      dropSubtitle.innerHTML = '<u>Adicionar outros arquivos</u>';
+      selectedBox.innerHTML = `<div class="selected-files-heading">✓ ${state.files.length} arquivo(s) selecionado(s)</div>` +
+        state.files.map(file => {
+          const kind = categoryFor(file);
+          const symbol = kind === 'image' ? '▧' : kind === 'audio' ? '♫' : '▶';
+          return `<div class="selected-file-item"><span class="selected-file-icon">${symbol}</span><span class="selected-file-name" title="${escapeHtml(file.name)}">${escapeHtml(file.name)}</span><span class="selected-file-size">${formatSize(file.size)}</span></div>`;
+        }).join('');
+    } else {
+      uploadIcon.textContent = '↑';
+      dropTitle.textContent = 'Arraste seus arquivos para cá';
+      dropSubtitle.innerHTML = 'ou <u>selecione no computador</u>';
+      selectedBox.textContent = 'Nenhum arquivo selecionado.';
+    }
     $('uploadButton').disabled = !state.client || !state.files.length;
     if (errors.length) notify(errors.join(' | '));
   }
@@ -127,8 +149,15 @@
       const percent = Math.round(completed / total * 100);
       $('progressBar').style.width = `${percent}%`; $('progressPercent').textContent = `${percent}%`;
     }
-    state.files = []; $('fileInput').value = ''; $('selectedFiles').textContent = 'Nenhum arquivo selecionado.';
+    state.files = []; $('fileInput').value = '';
     $('authorInput').value = ''; $('titleInput').value = '';
+    // Restaura a área visual após concluir o envio.
+    const dz = $('dropzone');
+    dz.classList.remove('has-files');
+    dz.querySelector('.upload-icon').textContent = '↑';
+    dz.querySelector('strong').textContent = 'Arraste seus arquivos para cá';
+    dz.querySelector('span:not(.upload-icon)').innerHTML = 'ou <u>selecione no computador</u>';
+    $('selectedFiles').textContent = 'Nenhum arquivo selecionado.';
     button.textContent = 'Enviar arquivos ↗';
     $('progressText').textContent = failed ? `Concluído: ${succeeded} enviado(s), ${failed} falhou(ram)` : 'Processo concluído';
     if (succeeded) notify(`${succeeded} arquivo(s) enviado(s) com sucesso${failed ? `; ${failed} falha(s)` : ''}.`);
