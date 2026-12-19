@@ -1,0 +1,163 @@
+(() => {
+  const cfg = window.TWINE_MEDIA_CONFIG || {};
+  const $ = (id) => document.getElementById(id);
+  const allowed = {
+    image: ['image/jpeg','image/png','image/gif','image/webp'],
+    audio: ['audio/mpeg','audio/wav','audio/x-wav','audio/ogg','audio/mp4','audio/x-m4a'],
+    video: ['video/mp4','video/webm']
+  };
+  const state = { client: null, files: [], assets: [], filter: 'all' };
+  let toastTimer;
+
+  function notify(message) {
+    const el = $('toast'); el.textContent = message; el.classList.add('show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
+  }
+  function status(message, kind = '') {
+    const el = $('statusNotice'); el.textContent = message; el.className = `notice ${kind}`; el.hidden = !message;
+  }
+  function escapeHtml(value = '') {
+    return String(value).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+  function categoryFor(file) {
+    return Object.keys(allowed).find((key) => allowed[key].includes(file.type)) || null;
+  }
+  function formatSize(bytes) {
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1048576) return `${(bytes/1024).toFixed(0)} KB`;
+    return `${(bytes/1048576).toFixed(1)} MB`;
+  }
+  function formatDate(value) {
+    return new Intl.DateTimeFormat('pt-BR', {dateStyle:'short'}).format(new Date(value));
+  }
+  function publicUrl(path) {
+    return state.client.storage.from(cfg.bucket).getPublicUrl(path).data.publicUrl;
+  }
+  function isConfigured() {
+    return cfg.supabaseUrl && cfg.supabaseAnonKey &&
+      !cfg.supabaseUrl.includes('COLE_A_') && !cfg.supabaseAnonKey.includes('COLE_A_') &&
+      window.supabase?.createClient;
+  }
+  function setFiles(fileList) {
+    const files = Array.from(fileList || []);
+    const accepted = [];
+    const errors = [];
+    for (const file of files) {
+      if (!categoryFor(file)) errors.push(`${file.name}: formato não permitido`);
+      else if (file.size > (Number(cfg.maxFileSizeMB || 25) * 1048576)) errors.push(`${file.name}: excede ${cfg.maxFileSizeMB || 25} MB`);
+      else accepted.push(file);
+    }
+    if (accepted.length > Number(cfg.maxFilesPerUpload || 5)) errors.push(`Selecione no máximo ${cfg.maxFilesPerUpload || 5} arquivos por envio.`);
+    state.files = accepted.slice(0, Number(cfg.maxFilesPerUpload || 5));
+    $('selectedFiles').textContent = state.files.length ? state.files.map(f => `${f.name} (${formatSize(f.size)})`).join(' · ') : 'Nenhum arquivo selecionado.';
+    $('uploadButton').disabled = !state.client || !state.files.length;
+    if (errors.length) notify(errors.join(' | '));
+  }
+  function renderAssets() {
+    const q = $('searchInput').value.trim().toLocaleLowerCase('pt-BR');
+    const items = state.assets.filter(item => {
+      const matchType = state.filter === 'all' || item.category === state.filter;
+      const matchText = [item.title,item.author,item.original_name].join(' ').toLocaleLowerCase('pt-BR').includes(q);
+      return matchType && matchText;
+    });
+    $('assetCount').textContent = state.assets.length;
+    if (!items.length) {
+      $('assetGrid').innerHTML = `<div class="empty-state"><span>▧</span><strong>${state.assets.length ? 'Nenhuma mídia encontrada' : 'Ainda não há mídias no acervo'}</strong><p>${state.assets.length ? 'Experimente outro termo ou filtro.' : 'Seja a primeira pessoa a compartilhar um recurso com a turma.'}</p></div>`;
+      return;
+    }
+    $('assetGrid').innerHTML = items.map(item => {
+      const url = publicUrl(item.object_path);
+      let preview = '<span class="file-symbol">▧</span>';
+      if (item.category === 'image') preview = `<img src="${escapeHtml(url)}" alt="${escapeHtml(item.title)}" loading="lazy">`;
+      if (item.category === 'audio') preview = `<audio controls preload="none" src="${escapeHtml(url)}"></audio>`;
+      if (item.category === 'video') preview = `<video controls preload="none" src="${escapeHtml(url)}"></video>`;
+      const label = ({image:'IMAGEM',audio:'ÁUDIO',video:'VÍDEO'})[item.category] || 'MÍDIA';
+      return `<article class="asset-card">
+        <div class="asset-preview">${preview}</div>
+        <div class="asset-info"><span class="asset-type">${label}</span>
+          <h3 title="${escapeHtml(item.title)}">${escapeHtml(item.title)}</h3>
+          <div class="asset-meta"><span>${escapeHtml(item.author)}</span><span>${formatSize(item.size_bytes)}</span></div>
+          <div class="asset-meta"><span>${escapeHtml(item.original_name)}</span><span>${formatDate(item.created_at)}</span></div>
+          <div class="asset-actions"><button type="button" data-copy="${escapeHtml(url)}">Copiar link</button><button type="button" data-open="${escapeHtml(url)}">Abrir arquivo ↗</button></div>
+        </div>
+      </article>`;
+    }).join('');
+  }
+  async function loadAssets() {
+    if (!state.client) return;
+    const { data, error } = await state.client.from(cfg.table || 'media_assets').select('*').order('created_at', {ascending:false}).limit(300);
+    if (error) { status(`Não foi possível carregar o catálogo: ${error.message}`, 'notice-warn'); return; }
+    state.assets = data || []; renderAssets();
+  }
+  async function uploadFiles(event) {
+    event.preventDefault();
+    if (!state.client || !state.files.length) return;
+    const author = $('authorInput').value.trim();
+    const title = $('titleInput').value.trim();
+    if (!author || !title) { notify('Informe o nome do(a) estudante e a descrição.'); return; }
+    const button = $('uploadButton'); button.disabled = true; button.textContent = 'Enviando…';
+    $('progressWrap').hidden = false;
+    let completed = 0;
+    const total = state.files.length;
+    for (const file of state.files) {
+      const category = categoryFor(file);
+      const safeName = file.name.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9._-]/g,'_').slice(-100);
+      const objectPath = `${new Date().toISOString().slice(0,10)}/${crypto.randomUUID()}-${safeName}`;
+      $('progressText').textContent = `Enviando ${file.name}`;
+      try {
+        const { error: uploadError } = await state.client.storage.from(cfg.bucket).upload(objectPath, file, {contentType:file.type, upsert:false, cacheControl:'3600'});
+        if (uploadError) throw uploadError;
+        const { error: rowError } = await state.client.from(cfg.table || 'media_assets').insert({
+          title, author, category, original_name:file.name, object_path:objectPath, mime_type:file.type, size_bytes:file.size
+        });
+        if (rowError) {
+          await state.client.storage.from(cfg.bucket).remove([objectPath]);
+          throw rowError;
+        }
+      } catch (err) {
+        console.error(err); notify(`Falha em ${file.name}: ${err.message || 'erro desconhecido'}`);
+      }
+      completed++;
+      const percent = Math.round(completed / total * 100);
+      $('progressBar').style.width = `${percent}%`; $('progressPercent').textContent = `${percent}%`;
+    }
+    state.files = []; $('fileInput').value = ''; $('selectedFiles').textContent = 'Nenhum arquivo selecionado.';
+    $('titleInput').value = ''; button.textContent = 'Enviar arquivos ↗';
+    $('progressText').textContent = 'Processo concluído';
+    await loadAssets();
+    setTimeout(() => { $('progressWrap').hidden = true; $('progressBar').style.width = '0'; }, 1800);
+    button.disabled = true;
+  }
+  function init() {
+    $('setupNotice').hidden = isConfigured();
+    if (isConfigured()) {
+      state.client = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey);
+      $('uploadButton').disabled = false;
+      loadAssets();
+    } else {
+      $('uploadButton').disabled = true;
+      $('assetGrid').innerHTML = `<div class="empty-state"><span>⚙</span><strong>Conecte o repositório ao Supabase</strong><p>O layout está pronto. Siga o guia de instalação para ativar o armazenamento compartilhado.</p></div>`;
+    }
+    $('fileInput').addEventListener('change', e => setFiles(e.target.files));
+    $('uploadForm').addEventListener('submit', uploadFiles);
+    $('searchInput').addEventListener('input', renderAssets);
+    document.querySelectorAll('.filter-button').forEach(btn => btn.addEventListener('click', () => {
+      document.querySelectorAll('.filter-button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active'); state.filter = btn.dataset.filter; renderAssets();
+    }));
+    const dz = $('dropzone');
+    ['dragenter','dragover'].forEach(name => dz.addEventListener(name, e => {e.preventDefault();dz.classList.add('dragover');}));
+    ['dragleave','drop'].forEach(name => dz.addEventListener(name, e => {e.preventDefault();dz.classList.remove('dragover');}));
+    dz.addEventListener('drop', e => setFiles(e.dataTransfer.files));
+    $('assetGrid').addEventListener('click', async e => {
+      const copy = e.target.closest('[data-copy]'); const open = e.target.closest('[data-open]');
+      if (copy) { try { await navigator.clipboard.writeText(copy.dataset.copy); notify('Link copiado! Cole-o no seu projeto Twine.'); } catch { notify('Não foi possível copiar automaticamente.'); } }
+      if (open) window.open(open.dataset.open, '_blank', 'noopener,noreferrer');
+    });
+    document.querySelectorAll('.copy-example').forEach(btn => btn.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(btn.dataset.example.replaceAll('\\n','\n')); notify('Exemplo de código copiado.'); }
+      catch { notify('Não foi possível copiar o exemplo.'); }
+    }));
+  }
+  document.addEventListener('DOMContentLoaded', init);
+})();
