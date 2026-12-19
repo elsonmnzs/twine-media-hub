@@ -76,7 +76,7 @@
         <div class="asset-preview">${preview}</div>
         <div class="asset-info"><span class="asset-type">${label}</span>
           <h3 title="${escapeHtml(item.title)}">${escapeHtml(item.title)}</h3>
-          <div class="asset-meta"><span>${escapeHtml(item.author)}</span><span>${formatSize(item.size_bytes)}</span></div>
+          <div class="asset-meta"><span>${escapeHtml(item.author || 'Envio sem identificação')}</span><span>${formatSize(item.size_bytes)}</span></div>
           <div class="asset-meta"><span>${escapeHtml(item.original_name)}</span><span>${formatDate(item.created_at)}</span></div>
           <div class="asset-actions"><button type="button" data-copy="${escapeHtml(url)}">Copiar link</button><button type="button" data-open="${escapeHtml(url)}">Abrir arquivo ↗</button></div>
         </div>
@@ -92,15 +92,19 @@
   async function uploadFiles(event) {
     event.preventDefault();
     if (!state.client || !state.files.length) return;
-    const author = $('authorInput').value.trim();
-    const title = $('titleInput').value.trim();
-    if (!author || !title) { notify('Informe o nome do(a) estudante e a descrição.'); return; }
+    // Os campos são opcionais. Valores automáticos preservam a compatibilidade
+    // com colunas do banco que exigem title e author.
+    const author = $('authorInput').value.trim() || 'Envio sem identificação';
+    const suppliedTitle = $('titleInput').value.trim();
     const button = $('uploadButton'); button.disabled = true; button.textContent = 'Enviando…';
     $('progressWrap').hidden = false;
     let completed = 0;
+    let succeeded = 0;
+    let failed = 0;
     const total = state.files.length;
     for (const file of state.files) {
       const category = categoryFor(file);
+      const title = suppliedTitle || file.name.replace(/\.[^.]+$/, '') || file.name;
       const safeName = file.name.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9._-]/g,'_').slice(-100);
       const objectPath = `${new Date().toISOString().slice(0,10)}/${crypto.randomUUID()}-${safeName}`;
       $('progressText').textContent = `Enviando ${file.name}`;
@@ -114,7 +118,9 @@
           await state.client.storage.from(cfg.bucket).remove([objectPath]);
           throw rowError;
         }
+        succeeded++;
       } catch (err) {
+        failed++;
         console.error(err); notify(`Falha em ${file.name}: ${err.message || 'erro desconhecido'}`);
       }
       completed++;
@@ -122,8 +128,10 @@
       $('progressBar').style.width = `${percent}%`; $('progressPercent').textContent = `${percent}%`;
     }
     state.files = []; $('fileInput').value = ''; $('selectedFiles').textContent = 'Nenhum arquivo selecionado.';
-    $('titleInput').value = ''; button.textContent = 'Enviar arquivos ↗';
-    $('progressText').textContent = 'Processo concluído';
+    $('authorInput').value = ''; $('titleInput').value = '';
+    button.textContent = 'Enviar arquivos ↗';
+    $('progressText').textContent = failed ? `Concluído: ${succeeded} enviado(s), ${failed} falhou(ram)` : 'Processo concluído';
+    if (succeeded) notify(`${succeeded} arquivo(s) enviado(s) com sucesso${failed ? `; ${failed} falha(s)` : ''}.`);
     await loadAssets();
     setTimeout(() => { $('progressWrap').hidden = true; $('progressBar').style.width = '0'; }, 1800);
     button.disabled = true;
